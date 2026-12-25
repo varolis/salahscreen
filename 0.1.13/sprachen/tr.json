@@ -149,6 +149,8 @@
   "The sound is muted. Turn off “Mute audio” to test it.": "Ses kapalı. Denemek için “Sesi kapat” seçeneğini kapatın.",
   "Unmute audio": "Sesi aç",
   "Exit fullscreen": "Tam ekrandan çık",
+  "Scroll up": "Yukarı kaydır",
+  "Scroll down": "Aşağı kaydır",
   "Help": "Yardım",
   "SalahScreen shows the time, the next prayer and all prayer times for the selected city.": "SalahScreen seçilen şehir için saati, sonraki namazı ve tüm namaz vakitlerini gösterir.",
   "Using the app": "Kullanım",

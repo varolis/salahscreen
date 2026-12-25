@@ -123,28 +123,203 @@ function showFullscreenControls() {
     controlsTimer = setTimeout(hideFullscreenControls, CONTROLS_TIMEOUT);
 }
 
-function isOverlayOpen() {
-    return ["settingsModal", "qiblaModal", "helpModal", "prayerAlert"]
-        .some(id => !$(id).classList.contains("hidden"));
+/* Oberster offener Dialog, null ohne Dialog */
+function topDialog() {
+    for (const id of ["helpModal", "qiblaModal", "settingsModal"]) {
+        if (!$(id).classList.contains("hidden")) return $(id).querySelector(".modal");
+    }
+
+    return null;
+}
+
+/* Inhalte zugeklappter Bereiche zählen nicht */
+function isReachable(element) {
+    const closed = element.closest("details:not([open])");
+    if (closed && closed.querySelector(":scope > summary") !== element) return false;
+
+    const outer = closed && closed.parentElement.closest("details:not([open])");
+    return !outer && element.getClientRects().length > 0;
+}
+
+const centerOf = element => {
+    const box = element.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2, width: box.width };
+};
+
+const SAME_ROW = 16;        // px, so weit dürfen Mitten einer Zeile abweichen
+
+/* Nächstes Feld in Pfeilrichtung, nach der Lage auf dem Bildschirm */
+function findNeighbour(dialog, current, direction) {
+    const from = centerOf(current);
+    const others = getFocusable(dialog)
+        .filter(element => element !== current && isReachable(element))
+        .map(element => ({ element, ...centerOf(element) }));
+
+    if (direction === "Left" || direction === "Right") {
+        const sign = direction === "Right" ? 1 : -1;
+        const row = others
+            .filter(item => Math.abs(item.y - from.y) <= SAME_ROW && (item.x - from.x) * sign > 0)
+            .sort((a, b) => (a.x - b.x) * sign);
+
+        return row.length ? row[0].element : null;
+    }
+
+    const sign = direction === "Down" ? 1 : -1;
+    const beyond = others
+        .filter(item => (item.y - from.y) * sign > SAME_ROW)
+        .sort((a, b) => (a.y - b.y) * sign);
+
+    if (!beyond.length) return null;
+
+    // von einer breiten Zeile zum ersten Feld, sonst zum darunter liegenden
+    const row = beyond.filter(item => Math.abs(item.y - beyond[0].y) <= SAME_ROW);
+    const wide = from.width > dialog.clientWidth * 0.6;
+    const start = document.documentElement.dir === "rtl" ? -1 : 1;
+    row.sort((a, b) => wide
+        ? (a.x - b.x) * start
+        : Math.abs(a.x - from.x) - Math.abs(b.x - from.x));
+
+    return row[0].element;
+}
+
+function scrollDialog(dialog, sign) {
+    dialog.scrollTop += sign * dialog.clientHeight * 0.6;
+}
+
+let openSelect = null;      // aufgeklappte Auswahlliste, Pfeile gehören dann ihr
+
+/* Pfeiltasten und OK in Einstellungen, Hilfe und Kıble-Dialog */
+function handleDialogKey(event, dialog) {
+    const target = document.activeElement;
+    const arrow = /^Arrow(Left|Right|Up|Down)$/.exec(event.key);
+
+    if (event.key === "Enter") {
+        if (target === openSelect) {
+            openSelect = null;
+        } else if (target.tagName === "SELECT" && target.showPicker) {
+            event.preventDefault();
+            try {
+                target.showPicker();
+                openSelect = target;
+            } catch (error) {
+                console.warn("Auswahlliste konnte nicht geöffnet werden:", error);
+            }
+        } else if (target.type === "checkbox") {
+            // OK schaltet um, der Browser tut das nur mit der Leertaste
+            event.preventDefault();
+            if (!event.repeat) target.click();
+        }
+        return;
+    }
+
+    if (!arrow || target === openSelect) return;
+
+    const direction = arrow[1];
+    const vertical = direction === "Up" || direction === "Down";
+
+    // Cursor im Textfeld und Lautstärke: links/rechts behält der Browser
+    if (!vertical && (isTextInput(target) || target.type === "range")) return;
+
+    event.preventDefault();
+
+    let next;
+
+    if (dialog.contains(target) && target !== dialog) {
+        next = findNeighbour(dialog, target, direction);
+    } else {
+        // noch nichts gewählt: erstes sichtbares Feld, möglichst nicht "Schließen"
+        const area = dialog.getBoundingClientRect();
+        const visible = getFocusable(dialog).filter(element => {
+            const y = centerOf(element).y;
+            return isReachable(element) && y >= area.top && y <= area.bottom;
+        });
+        next = visible.find(element => !/^(closeModal|helpClose|qiblaClose)$/.test(element.id)) || visible[0];
+    }
+
+    if (next) {
+        next.focus({ preventScroll: true });
+        next.scrollIntoView({ block: "center" });
+    } else if (vertical) {
+        scrollDialog(dialog, direction === "Down" ? 1 : -1);
+    }
+}
+
+/* Große Knöpfe neben dem Dialog: für Fernseher, deren Mauszeiger im
+   Fenster nicht scrollen kann. Auf schmalen Bildschirmen ausgeblendet (CSS). */
+function setupDialogScroll() {
+    ["settingsModal", "qiblaModal", "helpModal"].forEach(id => {
+        const overlay = $(id);
+        const dialog = overlay.querySelector(".modal");
+        const bar = document.createElement("div");
+        bar.className = "dialogScroll hidden";
+
+        const [up, down] = [["▲", "Scroll up", -1], ["▼", "Scroll down", 1]].map(([text, label, sign]) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.tabIndex = -1;       // mit der Tastatur scrollen die Pfeiltasten
+            button.textContent = text;
+            button.dataset.tLabel = label;
+            button.addEventListener("click", () => scrollDialog(dialog, sign));
+            bar.append(button);
+            return button;
+        });
+
+        overlay.append(bar);
+
+        const update = () => {
+            const rest = dialog.scrollHeight - dialog.clientHeight;
+            bar.classList.toggle("hidden", rest <= 4);
+            up.classList.toggle("atEnd", dialog.scrollTop <= 2);
+            down.classList.toggle("atEnd", dialog.scrollTop >= rest - 2);
+        };
+
+        dialog.addEventListener("scroll", update);
+        dialog.addEventListener("toggle", update, true);
+        window.addEventListener("resize", update);
+        new MutationObserver(update).observe(overlay, { attributes: true, attributeFilter: ["class"] });
+        new MutationObserver(update).observe(dialog, { childList: true, subtree: true });
+    });
+
+    // aufgeklappten Bereich ganz ins Bild holen
+    $("settingsModal").addEventListener("toggle", event => {
+        if (event.target.open) event.target.scrollIntoView({ block: "nearest" });
+    }, true);
+
+    ["change", "focusout"].forEach(name => {
+        document.addEventListener(name, () => { openSelect = null; });
+    });
 }
 
 /*
- * Fernbedienung: Die erste Taste blendet die Knöpfe ein und wählt
- * "Vollbild beenden". Pfeiltasten wechseln den Knopf, OK (Enter) löst ihn aus.
+ * Fernbedienung auf der Hauptseite. Im Vollbild blendet die erste Taste die
+ * Knöpfe ein und wählt "Vollbild beenden". Pfeiltasten wechseln den Knopf,
+ * OK (Enter) löst ihn aus.
  */
 function handleRemoteKey(event) {
-    if (!isFullscreenActive() || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
 
-    const wasVisible = areControlsVisible();
+    const fullscreen = isFullscreenActive();
+    const wasVisible = !fullscreen || areControlsVisible();
     showFullscreenControls();
 
-    if (isOverlayOpen()) return;
+    const dialog = topDialog();
+
+    if (!$("prayerAlert").classList.contains("hidden")) return;
+    if (dialog) {
+        handleDialogKey(event, dialog);
+        return;
+    }
 
     const confirm = event.key === "Enter" || event.key === " ";
     const arrow = /^Arrow(Left|Right|Up|Down)$/.exec(event.key);
     if (!confirm && !arrow) return;
 
-    const exitButton = $("exitFullscreenButton");
+    // außerhalb des Vollbilds: auf kleinen Bildschirmen scrollen Pfeile die Seite
+    if (!fullscreen) {
+        const page = document.scrollingElement;
+        if (confirm || page.scrollHeight > page.clientHeight + 2) return;
+    }
+
     const buttons = ["qiblaButton", "muteIndicator", "exitFullscreenButton", "helpButton", "settingsButton"]
         .map($)
         .filter(button => button.getClientRects().length > 0);
@@ -156,7 +331,7 @@ function handleRemoteKey(event) {
     event.preventDefault();
 
     if (confirm || !wasVisible || index < 0) {
-        exitButton.focus();
+        $(fullscreen ? "exitFullscreenButton" : "settingsButton").focus();
         return;
     }
 
@@ -384,6 +559,7 @@ async function main() {
     window.addEventListener("resize", fitTexts);
     setupFullscreen();
     setupFullscreenControls();
+    setupDialogScroll();
     setupVersion();
     setupShortcuts();
     setupVisibility();
