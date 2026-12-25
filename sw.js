@@ -7,7 +7,7 @@
  *   funktionieren danach auch ohne Internet.
  * - HTML-Seiten kommen zuerst aus dem Netz. Nur ohne (oder bei sehr
  *   langsamem) Internet wird die gespeicherte Version gezeigt.
- * - CSS und JavaScript tragen eine Versionsnummer in der Adresse (?v=21).
+ * - CSS und JavaScript tragen eine Versionsnummer in der Adresse (?v=50).
  *   Eine neue Seite lädt dadurch nie das alte CSS oder JavaScript.
  * - Sprachdateien (Ordner sprachen) kommen wie HTML zuerst aus dem Netz,
  *   damit geänderte Übersetzungen sofort gelten.
@@ -19,7 +19,7 @@
  * hier VERSION und jedes ?v=... in index.html und wetter-widget.html
  */
 
-const VERSION = "21";
+const VERSION = "50";
 const CACHE_NAME = "salahscreen-v" + VERSION;
 const PAGE_TIMEOUT = 5000;      // ms, danach gespeicherte Seite zeigen
 
@@ -30,23 +30,28 @@ const CORE = [
     "index.html",
     "indexweather.html",
     "wetter-widget.html",
-    "sprache.js?v=" + VERSION,
-    "salahscreen.js?v=" + VERSION,
-    "salahscreen.css?v=" + VERSION,
-    "diyanet_stadtliste.json"
+    "assets/js/sprache.js?v=" + VERSION,
+    "assets/js/salahscreen.js?v=" + VERSION,
+    "assets/js/salahscreen-places.js?v=" + VERSION,
+    "assets/js/salahscreen-actions.js?v=" + VERSION,
+    "assets/js/salahscreen-smartswitch.js?v=" + VERSION,
+    "assets/js/salahscreen-app.js?v=" + VERSION,
+    "assets/css/salahscreen.css?v=" + VERSION,
+    "data/diyanet_stadtliste.json",
+    "data/city-corrections.json"
 ];
 
 const OPTIONAL = [
     "manifest.json",
-    "stadt_koordinaten.json",
-    "ezan.mp3",
+    "data/stadt_koordinaten.json",
+    "assets/audio/ezan.mp3",
     "sprachen/lang.json",
     "sprachen/tr.json",
     "sprachen/de.json",
     "sprachen/en.json",
     "sprachen/ar.json",
-    "icon-192.png",
-    "icon-512.png"
+    "assets/icons/icon-192.png",
+    "assets/icons/icon-512.png"
 ];
 
 /* am Zwischenspeicher des Browsers vorbei laden */
@@ -139,7 +144,7 @@ async function networkFirst(event, fallback) {
         const timeout = new Promise(resolve => setTimeout(resolve, PAGE_TIMEOUT));
         const response = await Promise.race([network, timeout]);
 
-        return response && response.status < 500 ? response : cached;
+        return response && response.ok ? response : cached;
     } catch {
         // offline: gespeicherte Datei, bei Seiten sonst die Startseite
         return cached || (fallback && await cache.match(fallback)) || Response.error();
@@ -150,7 +155,7 @@ async function staleWhileRevalidate(event) {
     const request = event.request;
     const cache = await caches.open(CACHE_NAME);
 
-    // mit Versionsnummer vergleichen: ?v=21 und ?v=22 sind verschiedene Dateien
+    // mit Versionsnummer vergleichen: ?v=49 und ?v=50 sind verschiedene Dateien
     const cached = await cache.match(request);
 
     const network = fetch(request)
@@ -180,6 +185,9 @@ self.addEventListener("fetch", event => {
 
     // nur eigene Dateien, fremde Domains (Gebetszeiten-API) nicht anfassen
     if (url.origin !== self.location.origin) return;
+
+    // Versionsdatei immer am Netz fragen, nie aus dem Cache beantworten
+    if (url.pathname.endsWith("/version.json")) return;
 
     if (request.headers.has("range")) {
         event.respondWith(handleRange(request));

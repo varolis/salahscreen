@@ -33,7 +33,7 @@
   </div>
 
   <!--  2️⃣  Sprachen (gemeinsam mit der Gebetszeiten-App), Widget-Skript  -->
-  <script src="sprache.js?v=21"></script>
+  <script src="assets/js/sprache.js?v=50"></script>
   <script>
   (async () => {
 
@@ -206,7 +206,7 @@
 
     /* Neue Stadt aus der Gebetszeiten-App (über indexweather.html) */
     window.addEventListener('message', (e) => {
-      if (e.source !== window.parent || !e.data || e.data.type !== 'setCity') return;
+      if (e.source !== window.parent || e.origin !== location.origin || !e.data || e.data.type !== 'setCity') return;
       showWeather(e.data);
     });
 
