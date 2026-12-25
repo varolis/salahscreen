@@ -1,0 +1,1 @@
+Anpassung im Vollscreen
