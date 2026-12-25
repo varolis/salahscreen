@@ -110,6 +110,27 @@
         if (e.data.type === 'fullscreenReady') sendFullscreenState();
       });
 
+      // Vollbild: Eingaben auf der Wetterleiste blenden oben die Knöpfe ein.
+      // Tasten der Fernbedienung sollen danach direkt bei der App ankommen.
+      function forwardActivity(event) {
+        if (!fsElement() || !prayerFrame.contentWindow) return;
+        if (event.type === 'pointermove' && !event.movementX && !event.movementY) return;
+
+        prayerFrame.contentWindow.focus();
+        prayerFrame.contentWindow.postMessage({ type: 'showControls' }, location.origin);
+      }
+
+      function watchActivity(target) {
+        ['keydown', 'pointerdown', 'pointermove'].forEach((name) => {
+          target.addEventListener(name, forwardActivity, true);
+        });
+      }
+
+      watchActivity(document);
+      document.querySelector('iframe.frame-bottom').addEventListener('load', (event) => {
+        watchActivity(event.target.contentDocument);
+      });
+
       // Aktualisiere das zweite iFrame (Wetter) alle 30 Minuten (1 800 000 ms)
       const weatherFrame = document.querySelector('iframe.frame-bottom');
       if (weatherFrame) {

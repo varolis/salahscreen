@@ -48,7 +48,11 @@ let parentFullscreen = false;
 /* Im Vollbild bleiben auf der Hauptseite nur die Inhalte: Zahnrad und WLAN aus */
 function syncFullscreenState() {
     const active = !!(getFullscreenElement() || parentFullscreen);
-    document.documentElement.dataset.fullscreen = active ? "true" : "false";
+    const root = document.documentElement;
+
+    if (root.dataset.fullscreen !== String(active)) hideFullscreenControls();
+
+    root.dataset.fullscreen = active ? "true" : "false";
 }
 
 function updateFullscreenButton() {
@@ -95,6 +99,92 @@ function setupFullscreen() {
     document.addEventListener("fullscreenchange", updateFullscreenButton);
     document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
     updateFullscreenButton();
+}
+
+/* --- Bedienung im Vollbild (Maus, Touch, Fernbedienung) --- */
+
+const CONTROLS_TIMEOUT = 8000;      // ms ohne Eingabe, dann wieder ausblenden
+let controlsTimer = null;
+let lastPointer = "";
+
+const isFullscreenActive = () => document.documentElement.dataset.fullscreen === "true";
+const areControlsVisible = () => document.documentElement.dataset.controls === "true";
+
+function hideFullscreenControls() {
+    clearTimeout(controlsTimer);
+    delete document.documentElement.dataset.controls;
+}
+
+function showFullscreenControls() {
+    if (!isFullscreenActive()) return;
+
+    document.documentElement.dataset.controls = "true";
+    clearTimeout(controlsTimer);
+    controlsTimer = setTimeout(hideFullscreenControls, CONTROLS_TIMEOUT);
+}
+
+function isOverlayOpen() {
+    return ["settingsModal", "qiblaModal", "helpModal", "prayerAlert"]
+        .some(id => !$(id).classList.contains("hidden"));
+}
+
+/*
+ * Fernbedienung: Die erste Taste blendet die Knöpfe ein und wählt
+ * "Vollbild beenden". Pfeiltasten wechseln den Knopf, OK (Enter) löst ihn aus.
+ */
+function handleRemoteKey(event) {
+    if (!isFullscreenActive() || event.ctrlKey || event.metaKey || event.altKey) return;
+
+    const wasVisible = areControlsVisible();
+    showFullscreenControls();
+
+    if (isOverlayOpen()) return;
+
+    const confirm = event.key === "Enter" || event.key === " ";
+    const arrow = /^Arrow(Left|Right|Up|Down)$/.exec(event.key);
+    if (!confirm && !arrow) return;
+
+    const exitButton = $("exitFullscreenButton");
+    const buttons = ["qiblaButton", "muteIndicator", "exitFullscreenButton", "helpButton", "settingsButton"]
+        .map($)
+        .filter(button => button.getClientRects().length > 0);
+    const index = buttons.indexOf(document.activeElement);
+
+    // OK auf einem sichtbaren Knopf: der Browser löst ihn selbst aus
+    if (confirm && wasVisible && index >= 0) return;
+
+    event.preventDefault();
+
+    if (confirm || !wasVisible || index < 0) {
+        exitButton.focus();
+        return;
+    }
+
+    const rtl = document.documentElement.dir === "rtl";
+    const forward = arrow[1] === "Down" || arrow[1] === (rtl ? "Left" : "Right");
+    buttons[(index + (forward ? 1 : -1) + buttons.length) % buttons.length].focus();
+}
+
+function setupFullscreenControls() {
+    $("exitFullscreenButton").addEventListener("click", toggleFullscreenFromButtonOrShortcut);
+
+    document.addEventListener("keydown", handleRemoteKey, true);
+    document.addEventListener("pointerdown", showFullscreenControls, true);
+
+    // Beim Umschalten meldet der Browser auch ohne Bewegung ein "pointermove"
+    document.addEventListener("pointermove", event => {
+        const position = event.screenX + "," + event.screenY;
+        const moved = lastPointer && position !== lastPointer;
+        lastPointer = position;
+        if (moved) showFullscreenControls();
+    }, true);
+
+    // Eingaben außerhalb des iFrames (Wetterleiste) meldet die Elternseite
+    window.addEventListener("message", event => {
+        if (window.parent === window || event.source !== window.parent) return;
+        if (event.origin !== location.origin) return;
+        if (event.data && event.data.type === "showControls") showFullscreenControls();
+    });
 }
 
 /* ------------------------------------------------------------------ */
@@ -293,6 +383,7 @@ async function main() {
     setupModal();
     window.addEventListener("resize", fitTexts);
     setupFullscreen();
+    setupFullscreenControls();
     setupVersion();
     setupShortcuts();
     setupVisibility();

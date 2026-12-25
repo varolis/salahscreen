@@ -24,7 +24,7 @@ const PRAYER_ICONS = {
 };
 
 const API_BASE = "https://ezanvakti.emushaf.net/vakitler/";
-const APP_VERSION = "0.1.12";                  // gleiche Version wie in version.json
+const APP_VERSION = "0.1.13";                  // gleiche Version wie in version.json
 const VERSION_FILE = "version.json";
 const VERSION_CHECK_KEY = "versionCheck";   // "off" schaltet die automatische Prüfung ab
 const VERSION_CHECK_INTERVAL = 5 * 60 * 1000; // alle 5 Minuten

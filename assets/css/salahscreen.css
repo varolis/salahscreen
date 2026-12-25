@@ -169,7 +169,8 @@ header{
 }
 
 #settingsButton,
-#helpButton{
+#helpButton,
+#exitFullscreenButton{
     /* gut treffbare Fläche, auch wenn das Symbol klein ist */
     min-width:44px;
     min-height:44px;
@@ -196,7 +197,8 @@ header{
     transform:rotate(30deg);
 }
 
-#helpButton:hover{
+#helpButton:hover,
+#exitFullscreenButton:hover{
     color:var(--accent);
 }
 
@@ -1722,12 +1724,25 @@ html[data-qibla="off"] .brandIcon {
     color:var(--accent);
 }
 
-/* Im Vollbild: Zahnrad, WLAN-Symbol und Trenner auf der Hauptseite ausblenden */
-html[data-fullscreen="true"] #settingsButton,
-html[data-fullscreen="true"] #helpButton,
-html[data-fullscreen="true"] #networkIcon,
-html[data-fullscreen="true"] .headerInfo .divider{
+/* Im Vollbild: Zahnrad, Hilfe, WLAN-Symbol und Trenner ausblenden, bis jemand
+   tippt, die Maus bewegt oder eine Taste drückt (data-controls) */
+html[data-fullscreen="true"]:not([data-controls="true"]) #settingsButton,
+html[data-fullscreen="true"]:not([data-controls="true"]) #helpButton,
+html[data-fullscreen="true"]:not([data-controls="true"]) #networkIcon,
+html[data-fullscreen="true"]:not([data-controls="true"]) .headerInfo .divider{
     display:none;
+}
+
+/* "Vollbild beenden" gibt es nur im Vollbild */
+html:not([data-fullscreen="true"]) #exitFullscreenButton,
+html:not([data-controls="true"]) #exitFullscreenButton{
+    display:none;
+}
+
+/* auf dem Fernseher aus der Ferne erkennbar */
+html[data-fullscreen="true"] .headerInfo button:focus{
+    outline:3px solid var(--accent);
+    outline-offset:2px;
 }
 
 /* Versionsanzeige unten rechts, im Vollbild ausgeblendet */
