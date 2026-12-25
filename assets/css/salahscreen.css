@@ -1960,3 +1960,53 @@ html[data-fullscreen="true"] .updateNotice{
     font-size:0.85rem;
     font-weight:600;
 }
+
+/* Scrollknöpfe neben Dialogen, für Fernseher mit Mauszeiger */
+.dialogScroll{
+    display:none;
+}
+
+@media(min-width:900px){
+    .dialogScroll:not(.hidden){
+        position:absolute;
+        top:50%;
+        left:min(calc(50% + 366px),calc(100% - 76px));
+
+        display:flex;
+        flex-direction:column;
+        gap:16px;
+
+        transform:translateY(-50%);
+    }
+
+    .dialogScroll button{
+        width:64px;
+        height:64px;
+
+        border:2px solid var(--accent);
+        border-radius:50%;
+
+        background:var(--card);
+        color:var(--text);
+
+        font-size:1.5rem;
+
+        cursor:pointer;
+    }
+
+    .dialogScroll button:hover{
+        background:var(--accent);
+        color:black;
+    }
+
+    .dialogScroll button.atEnd{
+        border-color:#3b5d6e;
+        color:#8fa3b0;
+    }
+
+    /* kein Scrollbereich im Scrollbereich */
+    #searchResults{
+        max-height:none;
+        overflow:visible;
+    }
+}
