@@ -7,7 +7,7 @@
  *   funktionieren danach auch ohne Internet.
  * - HTML-Seiten kommen zuerst aus dem Netz. Nur ohne (oder bei sehr
  *   langsamem) Internet wird die gespeicherte Version gezeigt.
- * - CSS und JavaScript tragen eine Versionsnummer in der Adresse (?v=53).
+ * - CSS und JavaScript tragen eine Versionsnummer in der Adresse (?v=54).
  *   Eine neue Seite lädt dadurch nie das alte CSS oder JavaScript.
  * - Sprachdateien (Ordner sprachen) kommen wie HTML zuerst aus dem Netz,
  *   damit geänderte Übersetzungen sofort gelten.
@@ -19,7 +19,7 @@
  * hier VERSION und jedes ?v=... in index.html und wetter-widget.html
  */
 
-const VERSION = "53";
+const VERSION = "54";
 const CACHE_NAME = "salahscreen-v" + VERSION;
 const PAGE_TIMEOUT = 5000;      // ms, danach gespeicherte Seite zeigen
 
@@ -155,7 +155,7 @@ async function staleWhileRevalidate(event) {
     const request = event.request;
     const cache = await caches.open(CACHE_NAME);
 
-    // mit Versionsnummer vergleichen: ?v=52 und ?v=53 sind verschiedene Dateien
+    // mit Versionsnummer vergleichen: ?v=53 und ?v=54 sind verschiedene Dateien
     const cached = await cache.match(request);
 
     const network = fetch(request)

@@ -337,7 +337,7 @@ main{
 #nextPrayerName{
     align-self:flex-start;
 
-    font-size:calc(4.2*var(--u));
+    font-size:calc(3.1*var(--u));
     font-weight:700;
 
     line-height:1.1;
@@ -485,10 +485,10 @@ main{
 }
 
 .prayerName{
-    font-size:calc(1.9*var(--u));
-    font-weight:600;
+    font-size:calc(3.1*var(--u));
+    font-weight:700;
 
-    line-height:1.15;
+    line-height:1;
 
     white-space:nowrap;
 }
@@ -1251,7 +1251,16 @@ main{
     }
 
     .prayerName{
-        font-size:calc(2.6*var(--u));
+        font-size:calc(3.9*var(--u));
+    }
+
+    /* flache Kacheln: Sonnen weniger anheben, sonst werden sie oben abgeschnitten */
+    .prayerIcon.sun{
+        transform:translateY(-32%);
+    }
+
+    .prayerIcon.sun-2{
+        transform:translateY(-14%);
     }
 
     .prayerTime{

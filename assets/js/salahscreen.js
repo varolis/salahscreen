@@ -24,7 +24,7 @@ const PRAYER_ICONS = {
 };
 
 const API_BASE = "https://ezanvakti.emushaf.net/vakitler/";
-const APP_VERSION = "0.1.15";                  // gleiche Version wie in version.json
+const APP_VERSION = "0.1.16";                  // gleiche Version wie in version.json
 const VERSION_FILE = "version.json";
 const VERSION_CHECK_KEY = "versionCheck";   // "off" schaltet die automatische Prüfung ab
 const VERSION_CHECK_INTERVAL = 5 * 60 * 1000; // alle 5 Minuten
@@ -196,11 +196,6 @@ function countryName(country) {
 
 function prayerName(prayer) {
     return t(prayer.name);
-}
-
-/* Güneş (Sonnenaufgang) ist kein Gebet, daher ohne "prayer" */
-function prayerTitle(prayer) {
-    return t(prayer.key === "Gunes" ? prayer.name : prayer.name + " prayer");
 }
 
 /* text: englischer Text (Schlüssel der Sprachdatei), icon: Symbol davor */
@@ -444,8 +439,11 @@ function fitText(elements, share) {
 }
 
 function fitTexts() {
-    fitText([...prayerTimesElement.querySelectorAll(".prayerName")], 0.92);
-    fitText([nextPrayerNameElement], 1);
+    const names = [...prayerTimesElement.querySelectorAll(".prayerName")];
+    fitText(names, 0.92);
+
+    // nächste Zeit so groß wie die Namen in den Kacheln
+    nextPrayerNameElement.style.fontSize = names.length ? getComputedStyle(names[0]).fontSize : "";
     fitText([countdownElement.parentElement], 1);
     fitText([...document.querySelectorAll(".dateRow")], 1);
     fitText([alertNameElement], 0.95);
@@ -469,7 +467,7 @@ function renderPrayerCards() {
 
         const name = document.createElement("div");
         name.className = "prayerName";
-        name.textContent = prayerTitle(prayer);
+        name.textContent = prayerName(prayer);
 
         const time = document.createElement("div");
         time.className = "prayerTime";
@@ -569,7 +567,7 @@ function updateNextPrayer() {
     const prayers = PRAYER_NAMES.map(prayer => ({
         key: prayer.key,
         name: prayerName(prayer),
-        title: prayerTitle(prayer),
+        title: prayerName(prayer),
         time: todayData[prayer.key],
         date: prayerDate(todayData[prayer.key])
     }));
