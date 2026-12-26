@@ -24,7 +24,7 @@ const PRAYER_ICONS = {
 };
 
 const API_BASE = "https://ezanvakti.emushaf.net/vakitler/";
-const APP_VERSION = "0.1.14";                  // gleiche Version wie in version.json
+const APP_VERSION = "0.1.15";                  // gleiche Version wie in version.json
 const VERSION_FILE = "version.json";
 const VERSION_CHECK_KEY = "versionCheck";   // "off" schaltet die automatische Prüfung ab
 const VERSION_CHECK_INTERVAL = 5 * 60 * 1000; // alle 5 Minuten
@@ -825,6 +825,8 @@ function setupModal() {
                 trapFocus($("helpModal").querySelector(".helpContent"), event);
             } else if (qiblaOpen()) {
                 trapFocus($("qiblaModal").querySelector(".qiblaContent"), event);
+            } else if (cityConfirmOpen()) {
+                trapFocus($("cityConfirm").querySelector(".modal"), event);
             } else if (!modalElement.classList.contains("hidden")) {
                 trapFocus(modalElement.querySelector(".modal"), event);
             }
@@ -835,10 +837,12 @@ function setupModal() {
         if (alertOpen()) hidePrayerAlert();
         else if (helpOpen()) closeHelp();
         else if (qiblaOpen()) closeQibla();
+        else if (cityConfirmOpen()) closeCityConfirm();
         else closeModal();
     });
 
     setupQibla();
+    setupCityConfirm();
     setupHelp();
 
     // Alarm per Klick schließen

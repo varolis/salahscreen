@@ -125,7 +125,7 @@ function showFullscreenControls() {
 
 /* Oberster offener Dialog, null ohne Dialog */
 function topDialog() {
-    for (const id of ["helpModal", "qiblaModal", "settingsModal"]) {
+    for (const id of ["helpModal", "qiblaModal", "cityConfirm", "settingsModal"]) {
         if (!$(id).classList.contains("hidden")) return $(id).querySelector(".modal");
     }
 

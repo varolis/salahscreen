@@ -15,6 +15,10 @@
 
 const WEATHER_CITY_KEY = "weatherCity";     // gespeicherte Koordinaten der Stadt
 const PLACE_MAX_DISTANCE = 50;              // km
+const NEARBY_MAX_DISTANCE = 200;            // km, weiter entfernte Städte gelten nicht als Standort
+const NEARBY_CHECKS = 8;                    // so viele Städte werden höchstens geprüft
+const SUN_CHECK_TOLERANCE = 3;              // Minuten zwischen berechneten und gelieferten Sonnenzeiten
+const CITY_CONFIRM_TIME = 60000;            // ms, danach schließt die Rückfrage von selbst
 const RAD = Math.PI / 180;
 
 let placeList = null;
@@ -160,26 +164,101 @@ function readDevicePosition() {
     });
 }
 
-/* Nächstgelegene Stadt aus Städteliste und Koordinatenliste */
-async function findNearestCity(position) {
+/* Städte in der Nähe, nach Entfernung sortiert. Gleichnamige Orte können
+   mehrere Punkte haben; gezählt wird je Stadt nur der nächste. */
+async function findNearbyCities(position) {
     const points = await loadAllPlaces();
-    if (!points || !Array.isArray(cityList)) return null;
+    if (!points || !Array.isArray(cityList)) return [];
 
-    const cities = new Map(cityList.map(city => [String(city.id), city]));
-    let best = null;
+    const found = [];
 
-    Object.keys(points).forEach(id => {
-        const city = cities.get(String(id));
-        if (!city) return;
+    cityList.forEach(city => {
+        const values = points[city.id] || [];
+        let best = null;
 
-        const values = points[id];
         for (let i = 0; i + 1 < values.length; i += 2) {
-            const distance = distanceKm(position, { lat: values[i], lon: values[i + 1] });
-            if (!best || distance < best.distance) best = { city, distance };
+            const place = { lat: values[i], lon: values[i + 1] };
+            const distance = distanceKm(position, place);
+            if (!best || distance < best.distance) best = { city, place, distance, unique: values.length === 2 };
         }
+
+        if (best && best.distance <= NEARBY_MAX_DISTANCE) found.push(best);
     });
 
-    return best ? best.city : null;
+    return found.sort((a, b) => a.distance - b.distance).slice(0, NEARBY_CHECKS);
+}
+
+/* Mittlere Abweichung (Minuten) der gelieferten Sonnenzeiten von den für den
+   Ort berechneten; null, wenn es keine gibt (z. B. Polarnacht) */
+function sunDeviation(data, place) {
+    let sum = 0;
+    let count = 0;
+
+    data.forEach(item => {
+        const date = /^(\d{4})-(\d{2})-(\d{2})T.*([+-])(\d{2}):(\d{2})$/
+            .exec(item.MiladiTarihUzunIso8601 || "");
+        const sunrise = parseMinutes(item.GunesDogus);
+        const sunset = parseMinutes(item.GunesBatis);
+        if (!date || isNaN(sunrise) || isNaN(sunset) || sunrise === sunset) return;
+
+        const offset = (date[4] === "-" ? -1 : 1) * (Number(date[5]) * 60 + Number(date[6]));
+        const noon = 720 - 4 * place.lon;       // mittlerer Mittag in Minuten UTC
+        const sun = sunPosition(
+            Date.UTC(Number(date[1]), Number(date[2]) - 1, Number(date[3])) + noon * 60000
+        );
+        const cosine = (Math.sin(-0.833 * RAD) - Math.sin(place.lat * RAD) * Math.sin(sun.declination)) /
+            (Math.cos(place.lat * RAD) * Math.cos(sun.declination));
+        if (Math.abs(cosine) > 1) return;
+
+        const halfDay = Math.acos(cosine) / RAD * 4;
+        const middle = noon - sun.equation + offset;
+
+        [[middle - halfDay, sunrise], [middle + halfDay, sunset]].forEach(([expected, given]) => {
+            // Differenz über Mitternacht hinweg
+            sum += Math.abs(((expected - given + 720) % 1440 + 1440) % 1440 - 720);
+            count += 1;
+        });
+    });
+
+    return count ? sum / count : null;
+}
+
+/* Zeiten einer Stadt zum Prüfen, ohne die Anzeige zu ändern. Sie landen im
+   Cache, die gewählte Stadt wird also nicht zweimal geladen. */
+async function readCityData(cityId) {
+    const cached = readCache(cityId);
+    if (cached && (Date.now() - cached.savedAt) < CACHE_MAX_AGE) return cached.data;
+
+    const data = await fetchPrayerData(cityId);
+    writeCache(cityId, data);
+    return data;
+}
+
+/*
+ * Nächstgelegene Stadt. Ein Ortsname allein genügt nicht (Aksaray gibt es in
+ * Istanbul und in Anatolien). Deshalb müssen die Sonnenzeiten der Stadt zu dem
+ * gefundenen Punkt passen, sonst kommt die nächste an die Reihe.
+ */
+async function findNearestCity(position) {
+    const nearby = await findNearbyCities(position);
+
+    for (const { city, place, unique } of nearby) {
+        let data;
+
+        try {
+            data = await readCityData(String(city.id));
+        } catch (error) {
+            console.warn("Stadt konnte nicht geprüft werden:", error);
+            // ohne Daten nur annehmen, wenn der Name eindeutig ist
+            if (unique) return city;
+            continue;
+        }
+
+        const deviation = sunDeviation(data, place);
+        if (deviation === null ? unique : deviation <= SUN_CHECK_TOLERANCE) return city;
+    }
+
+    return null;
 }
 
 async function locateNearestCity() {
@@ -187,6 +266,40 @@ async function locateNearestCity() {
     if (!position) return null;
 
     return findNearestCity(position);
+}
+
+/* ------------------------------------------------------------------ */
+/* Rückfrage nach der Standorterkennung                                */
+/* ------------------------------------------------------------------ */
+
+let cityConfirmTimer = null;
+
+function cityConfirmOpen() {
+    return !$("cityConfirm").classList.contains("hidden");
+}
+
+function openCityConfirm(city) {
+    $("cityConfirmName").textContent = formatPlace(city.city, city.country) + ", " + countryName(city.country);
+    $("cityConfirm").classList.remove("hidden");
+    $("cityConfirmYes").focus();
+
+    // Anzeige ohne Bedienung nicht dauerhaft verdecken
+    cityConfirmTimer = setTimeout(closeCityConfirm, CITY_CONFIRM_TIME);
+}
+
+function closeCityConfirm() {
+    clearTimeout(cityConfirmTimer);
+    $("cityConfirm").classList.add("hidden");
+}
+
+function setupCityConfirm() {
+    $("cityConfirmYes").addEventListener("click", closeCityConfirm);
+    $("cityConfirmOther").addEventListener("click", () => {
+        closeCityConfirm();
+        openModal();
+        $("citySettings").open = true;
+        searchElement.focus();
+    });
 }
 
 async function findPosition(cityId, data) {
@@ -570,6 +683,7 @@ function updateCityName() {
 
 async function initializeApp() {
     let cityId = getStoredCityId();
+    let wasLocated = false;
 
     // alte Anzeige leeren
     prayerData = [];
@@ -612,6 +726,7 @@ async function initializeApp() {
 
         saveCityId(located.id);
         cityId = String(located.id);
+        wasLocated = true;
     }
 
     const city = findCity(cityId);
@@ -643,6 +758,8 @@ async function initializeApp() {
     updateAudioHint();
     updateWeatherCity(city);
     updateQibla(city);
+
+    if (wasLocated) openCityConfirm(city);
 }
 
 function startPrayerTimer() {

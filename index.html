@@ -11,7 +11,7 @@
 
 <title>SalahScreen</title>
 
-<link rel="stylesheet" href="assets/css/salahscreen.css?v=52">
+<link rel="stylesheet" href="assets/css/salahscreen.css?v=53">
 
 <link
     rel="icon"
@@ -496,6 +496,27 @@
 </div>
 
 <div
+    id="cityConfirm"
+    class="hidden"
+>
+    <div
+        class="modal cityConfirmContent"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cityConfirmTitle"
+        aria-describedby="cityConfirmName"
+        tabindex="-1"
+    >
+        <h2 id="cityConfirmTitle" data-t>Is this your city?</h2>
+        <p id="cityConfirmName"></p>
+        <div class="cityConfirmButtons">
+            <button type="button" id="cityConfirmYes" data-t>Yes</button>
+            <button type="button" id="cityConfirmOther" data-t>Choose another city</button>
+        </div>
+    </div>
+</div>
+
+<div
     id="helpModal"
     class="hidden"
 >
@@ -573,12 +594,12 @@
 
 <div id="appVersion" class="appVersion"></div>
 
-<script src="assets/js/sprache.js?v=52"></script>
-<script src="assets/js/salahscreen.js?v=52"></script>
-<script src="assets/js/salahscreen-places.js?v=52"></script>
-<script src="assets/js/salahscreen-actions.js?v=52"></script>
-<script src="assets/js/salahscreen-smartswitch.js?v=52"></script>
-<script src="assets/js/salahscreen-app.js?v=52"></script>
+<script src="assets/js/sprache.js?v=53"></script>
+<script src="assets/js/salahscreen.js?v=53"></script>
+<script src="assets/js/salahscreen-places.js?v=53"></script>
+<script src="assets/js/salahscreen-actions.js?v=53"></script>
+<script src="assets/js/salahscreen-smartswitch.js?v=53"></script>
+<script src="assets/js/salahscreen-app.js?v=53"></script>
 
 </body>
 </html>
