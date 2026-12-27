@@ -15,7 +15,7 @@
 const LANGUAGE_DIR = "sprachen/";
 const LANGUAGE_KEY = "language";                // gewählte Sprache mit allen Texten
 const FOUND_LANGUAGES_KEY = "foundLanguages";   // zuletzt gefundene Sprachen
-const DEFAULT_LANGUAGE = "tr";
+const FALLBACK_LANGUAGE = "en";                 // wenn es die Gerätesprache nicht gibt
 const LANGUAGE_PARALLEL = 6;                    // gleichzeitige Prüfungen
 
 const MONTHS = [
@@ -140,6 +140,17 @@ async function setLanguage(code) {
     activateLanguage(next);
 }
 
+/* Erster Start: die erste Sprache des Geräts, die es in lang.json gibt */
+async function deviceLanguage() {
+    const list = await fetchLanguageList();
+    const wanted = navigator.languages && navigator.languages.length
+        ? navigator.languages
+        : [navigator.language || ""];
+
+    return wanted.map(code => code.toLowerCase().split("-")[0])
+        .find(code => code in list) || FALLBACK_LANGUAGE;
+}
+
 /*
  * Beim Start: Die gespeicherte Sprache gilt sofort, auch offline. Im
  * Hintergrund wird ihre Datei neu geladen, falls sich Texte geändert haben.
@@ -159,7 +170,7 @@ async function initLanguage(onChange) {
         activateLanguage(stored);
     });
 
-    const loading = setLanguage(language ? language.code : DEFAULT_LANGUAGE)
+    const loading = (language ? setLanguage(language.code) : deviceLanguage().then(setLanguage))
         .catch(error => console.warn("Sprachdatei nicht geladen:", error));
 
     if (!language) await loading;

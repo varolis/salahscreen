@@ -163,6 +163,9 @@
   "Close the open dialog": "Açık pencereyi kapat",
   "Privacy": "Gizlilik",
   "The app counts visits with GoatCounter, without cookies. It records the page opened, the referring page, browser, operating system, screen width, language and country. Your IP address is not stored. Your city, settings and smart switches are not sent.": "Uygulama, ziyaretleri GoatCounter ile çerez kullanmadan sayar. Açılan sayfa, yönlendiren sayfa, tarayıcı, işletim sistemi, ekran genişliği, dil ve ülke kaydedilir. IP adresin saklanmaz. Şehrin, ayarların ve akıllı anahtarların gönderilmez.",
+  "Tap the screen once so that the adhan can play.": "Ezanın çalabilmesi için ekrana bir kez dokunun.",
+  "The sound could not be played.": "Ses çalınamadı.",
+  "Preparing the adhan …": "Ezan hazırlanıyor …",
   "The current version is shown at the bottom right and hidden in full screen.": "Geçerli sürüm sağ altta görünür ve tam ekranda gizlenir.",
   "Open the Qibla compass with the compass icon at the top left or the entry in the settings.": "Kıble pusulasını sol üstteki pusula simgesiyle veya ayarlardaki girdiyle açabilirsin.",
   "Show or hide the Qibla compass": "Kıble pusulasını ana sayfada göster veya gizle"

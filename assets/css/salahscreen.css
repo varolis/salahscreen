@@ -470,7 +470,7 @@ main{
 .prayerIcon.sun{
     color:#fff3a0;
     overflow:visible;
-    transform:translateY(-64%);
+    transform:translateY(-54%);
 }
 
 /* Nachmittag: kleiner und etwas dunkler; etwas höher, aber tiefer als der Mittag */
@@ -1188,10 +1188,24 @@ main{
 
 /* HOCHFORMAT (Smartphone, Tablet, hochkant montierter Monitor) */
 
+/* dvh statt vh: sonst zählt am Handy die Fläche hinter der Adressleiste mit
+   und der Inhalt wird für die Kacheln zu groß */
+@supports(height:1dvh){
+    :root{
+        --u:min(1vw,1.78dvh);
+    }
+}
+
 @media(orientation:portrait){
 
     :root{
         --u:min(1.72vw,.88vh);
+    }
+
+    @supports(height:1dvh){
+        :root{
+            --u:min(1.72vw,.88dvh);
+        }
     }
 
     main{
@@ -1256,11 +1270,11 @@ main{
 
     /* flache Kacheln: Sonnen weniger anheben, sonst werden sie oben abgeschnitten */
     .prayerIcon.sun{
-        transform:translateY(-32%);
+        transform:translateY(-14%);
     }
 
     .prayerIcon.sun-2{
-        transform:translateY(-14%);
+        transform:translateY(-6%);
     }
 
     .prayerTime{

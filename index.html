@@ -1,8 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no" class="notranslate">
 <head>
 
 <meta charset="UTF-8">
+<!-- Browser-Übersetzung würde die Uhr jede Sekunde umschreiben -->
+<meta name="google" content="notranslate">
 
 <meta
     name="viewport"
@@ -11,10 +13,18 @@
 
 <title>SalahScreen</title>
 
+<!-- Alte Browser (z. B. Chrome 43) bekommen die einfache Seite (ADR-022) -->
+<script>
+if (!Element.prototype.replaceChildren || !window.CSS || !CSS.supports("width", "min(1px,2px)")) {
+    window.goatcounter = { no_onload: true };
+    location.replace("einfach.html");
+}
+</script>
+
 <!-- eine Adresse für alle Aufrufe, auch im Besucherzähler -->
 <link rel="canonical" href="./">
 
-<link rel="stylesheet" href="assets/css/salahscreen.css?v=55">
+<link rel="stylesheet" href="assets/css/salahscreen.css?v=61">
 
 <link
     rel="icon"
@@ -600,12 +610,12 @@
 
 <div id="appVersion" class="appVersion"></div>
 
-<script src="assets/js/sprache.js?v=55"></script>
-<script src="assets/js/salahscreen.js?v=55"></script>
-<script src="assets/js/salahscreen-places.js?v=55"></script>
-<script src="assets/js/salahscreen-actions.js?v=55"></script>
-<script src="assets/js/salahscreen-smartswitch.js?v=55"></script>
-<script src="assets/js/salahscreen-app.js?v=55"></script>
+<script src="assets/js/sprache.js?v=61"></script>
+<script src="assets/js/salahscreen.js?v=61"></script>
+<script src="assets/js/salahscreen-places.js?v=61"></script>
+<script src="assets/js/salahscreen-actions.js?v=61"></script>
+<script src="assets/js/salahscreen-smartswitch.js?v=61"></script>
+<script src="assets/js/salahscreen-app.js?v=61"></script>
 
 <!-- Besucherzähler GoatCounter (ohne Cookies, ADR-021) -->
 <script data-goatcounter="https://salahscreen.goatcounter.com/count"

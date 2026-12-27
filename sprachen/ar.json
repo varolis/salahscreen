@@ -163,6 +163,9 @@
   "Close the open dialog": "إغلاق النافذة المفتوحة",
   "Privacy": "الخصوصية",
   "The app counts visits with GoatCounter, without cookies. It records the page opened, the referring page, browser, operating system, screen width, language and country. Your IP address is not stored. Your city, settings and smart switches are not sent.": "يحسب التطبيق الزيارات بواسطة GoatCounter من دون ملفات تعريف الارتباط. تُسجَّل الصفحة المفتوحة والصفحة المُحيلة والمتصفح ونظام التشغيل وعرض الشاشة واللغة والبلد. لا يُخزَّن عنوان IP الخاص بك. ولا تُرسَل مدينتك ولا إعداداتك ولا مفاتيحك الذكية.",
+  "Tap the screen once so that the adhan can play.": "اضغط على الشاشة مرة واحدة حتى يمكن تشغيل الأذان.",
+  "The sound could not be played.": "تعذّر تشغيل الصوت.",
+  "Preparing the adhan …": "جارٍ تحضير الأذان …",
   "The current version is shown at the bottom right and hidden in full screen.": "يظهر الإصدار الحالي في الأسفل على اليمين ويُخفى في ملء الشاشة.",
   "Open the Qibla compass with the compass icon at the top left or the entry in the settings.": "افتح بوصلة القبلة بأيقونة البوصلة في الأعلى على اليسار أو من الإعدادات.",
   "Show or hide the Qibla compass": "إظهار بوصلة القبلة أو إخفاؤها"
