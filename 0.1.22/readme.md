@@ -1,0 +1,1 @@
+Vollbild bei Note3
